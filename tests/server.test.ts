@@ -56,6 +56,27 @@ describe('HTTP API', () => {
     repoId = repo.id;
   });
 
+  it('lists directories for the folder picker', async () => {
+    const params = new URLSearchParams({ path: fixtureRoot });
+    const response = await fetch(`${baseUrl}/api/fs?${params.toString()}`);
+    expect(response.status).toBe(200);
+    const listing = await jsonResponse<{
+      path: string;
+      parent: string | null;
+      directories: Array<{ name: string; path: string; isRepository: boolean }>;
+      defaultPath: string;
+    }>(response);
+    expect(listing.path).toBe(fixtureRoot);
+    expect(listing.parent).toBe(path.dirname(fixtureRoot));
+    expect(listing.directories.some((entry) => entry.name === 'src')).toBe(true);
+    expect(listing.directories.every((entry) => typeof entry.path === 'string')).toBe(true);
+    expect(listing.defaultPath).toBeTruthy();
+
+    const badParams = new URLSearchParams({ path: '/not/a/real/codescope-directory' });
+    const badResponse = await fetch(`${baseUrl}/api/fs?${badParams.toString()}`);
+    expect(badResponse.status).toBe(400);
+  });
+
   it('rejects missing repo paths with a 400', async () => {
     const response = await fetch(`${baseUrl}/api/repos`, {
       method: 'POST',

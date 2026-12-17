@@ -6,7 +6,7 @@ Everything runs locally on your machine. There is no external service, account, 
 
 ## Features
 
-- Open any local repository directory and get file counts, total size, and language breakdown
+- Open any local repository directory manually or with the built-in folder picker, and get file counts, total size, and language breakdown
 - Skips common generated directories (`.git`, `node_modules`, `dist`, `build`, `coverage`, and similar), respects a basic subset of `.gitignore`, and ignores binary and oversize files
 - Literal and regex search with case-sensitive and whole-word options
 - Language and path filters (substring or glob such as `src/**/*.ts`)

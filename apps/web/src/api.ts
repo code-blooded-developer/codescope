@@ -20,6 +20,19 @@ export interface RepoInfo {
   stats: RepoStats;
 }
 
+export interface DirectoryEntry {
+  name: string;
+  path: string;
+  isRepository: boolean;
+}
+
+export interface DirectoryListing {
+  path: string;
+  parent: string | null;
+  directories: DirectoryEntry[];
+  defaultPath: string;
+}
+
 export interface SearchMatch {
   path: string;
   line: number;
@@ -101,6 +114,10 @@ export const api = {
   },
   openDemoRepo(): Promise<RepoInfo> {
     return request('/api/repos/demo', { method: 'POST' });
+  },
+  listDirectory(targetPath?: string): Promise<DirectoryListing> {
+    const query = targetPath?.trim() ? `?${new URLSearchParams({ path: targetPath.trim() }).toString()}` : '';
+    return request(`/api/fs${query}`);
   },
   search(params: SearchRequest): Promise<SearchResponse> {
     const query = new URLSearchParams({

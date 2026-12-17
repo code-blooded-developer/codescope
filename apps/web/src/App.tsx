@@ -8,6 +8,7 @@ import {
   type SearchResponse
 } from './api';
 import { FilePreview } from './components/FilePreview';
+import { FolderPicker } from './components/FolderPicker';
 import { RepoPanel } from './components/RepoPanel';
 import { ResultList } from './components/ResultList';
 import { SearchForm } from './components/SearchForm';
@@ -21,6 +22,7 @@ export default function App() {
   const [repo, setRepo] = useState<RepoInfo | null>(null);
   const [opening, setOpening] = useState(false);
   const [repoError, setRepoError] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<SearchMode>('literal');
@@ -69,6 +71,12 @@ export default function App() {
 
   function handleOpenDemo() {
     void openRepository(() => api.openDemoRepo());
+  }
+
+  function handlePickFolder(selectedPath: string) {
+    setPickerOpen(false);
+    setRepoPath(selectedPath);
+    void openRepository(() => api.openRepo(selectedPath));
   }
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -149,6 +157,7 @@ export default function App() {
             onRepoPathChange={setRepoPath}
             onOpenPath={handleOpenPath}
             onOpenDemo={handleOpenDemo}
+            onBrowse={() => setPickerOpen(true)}
             opening={opening}
             error={repoError}
             repo={repo}
@@ -190,6 +199,14 @@ export default function App() {
           />
         </section>
       </main>
+
+      {pickerOpen ? (
+        <FolderPicker
+          initialPath={repoPath}
+          onSelect={handlePickFolder}
+          onClose={() => setPickerOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

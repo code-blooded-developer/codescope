@@ -7,6 +7,7 @@ interface RepoPanelProps {
   onRepoPathChange: (value: string) => void;
   onOpenPath: (event: FormEvent<HTMLFormElement>) => void;
   onOpenDemo: () => void;
+  onBrowse: () => void;
   opening: boolean;
   error: string | null;
   repo: RepoInfo | null;
@@ -17,6 +18,7 @@ export function RepoPanel({
   onRepoPathChange,
   onOpenPath,
   onOpenDemo,
+  onBrowse,
   opening,
   error,
   repo
@@ -46,13 +48,18 @@ export function RepoPanel({
             autoComplete="off"
             spellCheck={false}
           />
+          <button className="button subtle" type="button" onClick={onBrowse}>
+            Browse…
+          </button>
+        </div>
+        <div className="button-row">
           <button className="button primary" type="submit" disabled={opening || !repoPath.trim()}>
             {opening ? 'Opening…' : 'Open'}
           </button>
+          <button className="button subtle" type="button" onClick={onOpenDemo} disabled={opening}>
+            Open demo repository
+          </button>
         </div>
-        <button className="button subtle" type="button" onClick={onOpenDemo} disabled={opening}>
-          Open demo repository
-        </button>
       </form>
 
       {error ? (

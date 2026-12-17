@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
@@ -141,6 +142,78 @@ export function createApp(options: AppOptions = {}): Server {
   const demoRepoRoot =
     options.demoRepoRoot ?? path.resolve(process.cwd(), 'fixtures', 'mini-repo');
 
+  async function defaultBrowsePath(): Promise<string> {
+    const configured = process.env.CODESCOPE_BROWSE_START
+      ? path.resolve(process.env.CODESCOPE_BROWSE_START)
+      : null;
+    if (configured) {
+      return configured;
+    }
+    const home = os.homedir();
+    try {
+      const stat = await fs.stat(home);
+      if (stat.isDirectory()) {
+        return home;
+      }
+    } catch {
+      // Fall back to the server working directory below.
+    }
+    return process.cwd();
+  }
+
+  async function isRepositoryDirectory(dirPath: string): Promise<boolean> {
+    try {
+      await fs.access(path.join(dirPath, '.git'));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleDirectoryListing(url: URL): Promise<Record<string, unknown>> {
+    const requested = url.searchParams.get('path');
+    const target = requested?.trim() ? path.resolve(requested.trim()) : await defaultBrowsePath();
+
+    let entries;
+    try {
+      const stat = await fs.stat(target);
+      if (!stat.isDirectory()) {
+        throw new ApiError(400, `Path is not a directory: ${target}`);
+      }
+      entries = await fs.readdir(target, { withFileTypes: true });
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      const message = error instanceof Error ? error.message : 'Unable to read directory';
+      throw new ApiError(400, `Unable to read directory: ${message}`);
+    }
+
+    const directoryEntries = entries.filter((entry) => entry.isDirectory());
+    const directories = await Promise.all(
+      directoryEntries.map(async (entry) => {
+        const childPath = path.join(target, entry.name);
+        return {
+          name: entry.name,
+          path: childPath,
+          isRepository: await isRepositoryDirectory(childPath)
+        };
+      })
+    );
+    directories.sort((a, b) => {
+      const hiddenDelta = Number(a.name.startsWith('.')) - Number(b.name.startsWith('.'));
+      return hiddenDelta || a.name.localeCompare(b.name);
+    });
+
+    const parent = path.dirname(target);
+    return {
+      path: target,
+      parent: parent === target ? null : parent,
+      directories,
+      defaultPath: await defaultBrowsePath()
+    };
+  }
+
   async function openRepository(inputPath: string): Promise<Record<string, unknown>> {
     const trimmed = inputPath.trim();
     if (!trimmed) {
@@ -275,6 +348,11 @@ export function createApp(options: AppOptions = {}): Server {
 
     if (method === 'POST' && pathname === '/api/repos/demo') {
       sendJson(res, 200, await openRepository(demoRepoRoot));
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/api/fs') {
+      sendJson(res, 200, await handleDirectoryListing(url));
       return;
     }
 
