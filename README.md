@@ -89,13 +89,22 @@ tests/            Vitest unit and integration tests
 playwright/       Browser smoke test
 ```
 
+## Parser scope and limitations
+
+The current starter only performs text scanning; no parser or fact extraction exists yet. The planned parser is a hand-written TypeScript/JavaScript lexer and recursive-descent parser, not the TypeScript compiler API.
+
+- **Initial syntax scope:** imports/exports, functions and arrow functions, classes and methods, calls and arguments, assignments, member access, basic control flow, and async markers.
+- **Unsupported syntax:** recorded as parse diagnostics and skipped without crashing the scan. The grammar can be widened in later sessions.
+- **Call resolution:** initially resolved by identifier name and import path only, not by a full type checker. Known cases that are not resolved correctly — ambiguous same-name calls, re-exports and star imports, path aliases, and dynamic `import()`/`require()` — will be documented and captured as unresolved facts or diagnostics in parser fixtures.
+- **File-write facts:** initially limited to a short fixed list of Node `fs` calls: `fs.writeFile`, `fs.writeFileSync`, `fs.appendFile`, `fs.appendFileSync`, `fs.createWriteStream`, `fs.promises.writeFile`, and `fs.promises.appendFile`. Calls outside this list are not treated as write facts yet.
+
 ## Current limitations and roadmap
 
-The starter implementation intentionally uses a simple brute-force scan for every search. Planned work:
+The starter implementation intentionally uses a simple brute-force text scan for every search and has no persistent index, parser, or query engine yet. Planned work:
 
-1. Persistent on-disk trigram index format with compressed postings
-2. Query planner that extracts literals from regexes and verifies candidates exactly
-3. Worker-thread indexing and query execution plus a reproducible large-corpus benchmark
-4. Incremental, crash-safe index updates with content-addressed caching
-5. Own linear-time regex engine replacing the host regular-expression engine
-6. Virtualized large-result UI and query/index diagnostics
+1. **Index and exact verification:** immutable content-addressed segments, persistent on-disk trigram index with compressed postings, an on-disk format, and exact candidate verification with results matching the brute-force scanner; publish the manifest atomically with fsync and rename.
+2. **Scale and benchmark:** worker-thread indexing and query execution plus a seeded synthetic ~1 GB source-like corpus generator and benchmark suite (200 realistic queries under 100 ms, no-trigram fallback measured separately).
+3. **Parser and fact extraction:** own TypeScript/JavaScript lexer and recursive-descent parser extracting definitions, calls, imports, and file-write effects into the same segmented store, with parser fixtures and diagnostics.
+4. **Datalog engine:** semi-naive Datalog evaluation with stratified negation, indexed joins and a join planner. Text matches become a relation, so queries can mix regex hits with structural facts (for example, functions matching `/retry/i` that transitively reach a file write) and the planner chooses between a trigram probe and a fact scan; results must match a naive fixpoint evaluator.
+5. **UI and diagnostics:** query-plan panel, parser diagnostics, virtualized large-result UI, and index statistics.
+6. **Later:** incremental crash-safe index updates with content-addressed caching, and an own linear-time regex engine replacing the host regular-expression engine.
