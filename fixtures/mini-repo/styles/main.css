@@ -1,0 +1,8 @@
+.search-result {
+  color: #2563eb;
+  padding: 0.5rem;
+}
+
+.search-result strong {
+  font-weight: 700;
+}

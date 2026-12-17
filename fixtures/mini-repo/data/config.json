@@ -1,0 +1,7 @@
+{
+  "mode": "literal",
+  "language": "typescript",
+  "maxResults": 25,
+  "needle": "needle",
+  "contextLines": 1
+}

@@ -1,0 +1,24 @@
+{
+  "name": "codescope",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A local code search tool for source repositories.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @codescope/core && npm run build -w @codescope/server && npm run build -w @codescope/cli && npm run build -w @codescope/web",
+    "start": "node packages/server/dist/index.js",
+    "test": "vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "cli": "node packages/cli/dist/index.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
